@@ -14,8 +14,6 @@ from google.adk.models.llm_response import LlmResponse
 from google.adk.agents import LlmAgent
 from google.adk.agents.callback_context import CallbackContext
 
-from eval_harness import readability_scores, meets_readability_target
-
 #Configuration
 ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(ROOT / ".env")
@@ -68,6 +66,10 @@ Return only the rewritten explanation, without any additional commentary or form
 
 def evaluate_readability(text: str) -> dict:
     """Calculate readability scores and whether the target is met."""
+
+    # Keep the heavy textstat/NLTK stack out of import-only and forced-rewrite
+    # workflows. The ordinary production path still uses the same metrics.
+    from eval_harness import readability_scores, meets_readability_target
     
     scores = readability_scores(text)
     scores["meets_target"] = meets_readability_target(

@@ -53,6 +53,11 @@ Datasets are downloaded locally, not committed — see [data/README.md](data/REA
 [retrieval/README.md](retrieval/README.md).
 
 **Tests:** `python -m unittest discover -s tests -t .`
+
+**Drug/procedure hallucination evaluation:** validate and run the controlled challenge, create a
+human-review sheet for natural pipeline traces, and calculate stage-aware metrics with
+`python3 -m hallucination_eval.cli`. See
+[evaluation/hallucinations/README.md](evaluation/hallucinations/README.md) for the full workflow.
 * To clone the repository, run
 ```
 git clone https://github.com/Break-Through-Tech/Google-2C-faithfulmed-a-multi-agent-system-for-faithful-patient-friendly-medical-explanations.git

@@ -43,10 +43,10 @@ from readability_agent import readability_agent
 
 MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 
-# Evaluate all 40 cases
-LIMIT = 20
+# Evaluate all 40 cases by default; lower this for a smoke test or pilot.
+LIMIT = int(os.getenv("FAITHFULMED_EVAL_LIMIT", "40"))
 
-CASE_DELAY_SECONDS = 5
+CASE_DELAY_SECONDS = float(os.getenv("FAITHFULMED_EVAL_DELAY_SECONDS", "5"))
 
 OUTPUT_DIR = ROOT / "evaluation" / "results"
 
@@ -232,6 +232,7 @@ async def main(source_text, case_id):
 
     case_results = {
         "case_id": case_id,
+        "source_text": source_text,
         "atoms": session.state.get("atoms"),
         "simplified_atoms": session.state.get("simplified_atoms"),
         "draft": session.state.get("draft"),

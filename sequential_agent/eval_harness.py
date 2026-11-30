@@ -27,7 +27,6 @@ import re
 
 import requests
 from dotenv import load_dotenv
-from sklearn.metrics import cohen_kappa_score, accuracy_score
 
 load_dotenv()
 UMLS_API_KEY = os.getenv("UMLS_API_KEY")
@@ -163,6 +162,10 @@ def verifier_agreement(human_labels: list[int], verifier_labels: list[int]) -> d
     Targets from the success criteria: accuracy >= 0.80, Cohen's kappa >= 0.6.
     Pass 0/1 (or categorical) labels of equal length.
     """
+    # Import lazily: readability-only workflows do not need scikit-learn or its
+    # native numerical stack during startup.
+    from sklearn.metrics import accuracy_score, cohen_kappa_score
+
     return {
         "accuracy": accuracy_score(human_labels, verifier_labels),
         "cohen_kappa": cohen_kappa_score(human_labels, verifier_labels),

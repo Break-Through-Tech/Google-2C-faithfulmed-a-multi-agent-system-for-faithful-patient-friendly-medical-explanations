@@ -42,3 +42,7 @@ embeddings/
 
 .env
 UMLS_API_KEY=your_umls_api_key_here
+# Hallucination evaluation outputs and reviewer work products
+evaluation/hallucinations/results/
+evaluation/hallucinations/natural_annotations.csv
+evaluation/hallucinations/challenge_assessments.csv
