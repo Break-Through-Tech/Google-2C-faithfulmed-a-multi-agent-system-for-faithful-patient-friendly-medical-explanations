@@ -394,6 +394,26 @@ class AbbreviationTest(ReadableTestCase):
         self.check("terms for atom", [], list(result["simplified_atoms"][0]["definitions"]))
         self.check_in("prompt mentions abbreviation list", "MedlinePlus abbreviation list", prompt, present=False)
 
+    def test_roman_numeral_stage_is_not_expanded_as_intravenous(self) -> None:
+        """"IV" in "Stage IV" is caught by the text scan but kept as written, never sent as "Intravenous"."""
+
+        _, prompt, retriever = self.run_simplifier(
+            [{"text": "Stage IV prostate cancer", "type": "diagnosis"}], [[]],
+        )
+
+        self.check_in("prompt says keep IV as written", '"IV": abbreviation with more than one meaning', prompt)
+        self.check_in("no intravenous in prompt", "Intravenous", prompt, present=False)
+        self.check("vector retrieval queries", [], retriever.queries)
+
+    def test_rewrite_prompt_asks_gemini_to_check_meaning_fits(self) -> None:
+        """Even for single-meaning abbreviations, Gemini is told to expand only when the meaning fits the fact."""
+
+        self.check_in(
+            "context-fit rule",
+            "only if that meaning clearly fits the fact",
+            simplifier.REWRITE_INSTRUCTIONS,
+        )
+
 
 class SimplifierAdkCallbackTest(ReadableTestCase):
     def test_callback_returns_draft_and_saves_provenance(self) -> None:

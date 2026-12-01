@@ -84,7 +84,9 @@ Grounding:
 
 Abbreviations:
 - When an abbreviation's definition says what it stands for, replace the
-  abbreviation with that plain meaning (e.g. "BID" -> "twice a day").
+  abbreviation with that plain meaning (e.g. "BID" -> "twice a day"),
+  but only if that meaning clearly fits the fact. If it does not fit
+  (e.g. "IV" in "stage IV"), keep the abbreviation exactly as written.
 - When an abbreviation is marked as having more than one meaning, keep it
   exactly as written. Do not expand it, explain it, or pick a meaning.
 

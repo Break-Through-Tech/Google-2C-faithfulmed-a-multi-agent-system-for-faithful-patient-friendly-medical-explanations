@@ -81,9 +81,31 @@ class SourceFixesTest(ReadableTestCase):
         self.check("ALT still expands", "Alanine aminotransferase", stands_for("ALT"))
 
     def test_corrected_expansion(self) -> None:
-        """The source's 'Post-traumatic stress syndrome' is corrected to 'disorder'."""
+        """The source's 'Post-traumatic stress syndrome' and 'Benign prostatic hypertrophy' are corrected."""
 
         self.check("PTSD", "Post-traumatic stress disorder", stands_for("PTSD"))
+        self.check("BPH", "Benign prostatic hyperplasia", stands_for("BPH"))
+
+
+class ContextDependentMeaningTest(ReadableTestCase):
+    """Real phrases where the table's single meaning would be wrong; none may get an expansion."""
+
+    PHRASES = {
+        "Stage IV prostate cancer": "IV",          # Roman numeral, not intravenous
+        "No CVA tenderness bilaterally": "CVA",    # costovertebral angle, not stroke
+        "Screened for PPD at 6 weeks postpartum": "PPD",  # postpartum depression, not TB test
+        "Tumor is MMR deficient": "MMR",           # mismatch repair, not the vaccine
+        "Compression fracture of T4": "T4",        # vertebra, not thyroxine
+        "IM consult recommended": "IM",            # internal medicine, not intramuscular
+    }
+
+    def test_context_dependent_abbreviations_are_not_expanded(self) -> None:
+        """Each phrase's abbreviation is found but flagged ambiguous, so no meaning is offered."""
+
+        for text, term in self.PHRASES.items():
+            self.check(f"{text!r} finds", [term], abbr.find_abbreviations(text))
+            entry = abbr.lookup_abbreviation(term)
+            self.check(f"{term} ambiguous, no expansion", (True, None), (entry.ambiguous, entry.stands_for))
 
     def test_every_override_names_a_real_entry(self) -> None:
         """Override lists can't silently refer to abbreviations that aren't in the table."""

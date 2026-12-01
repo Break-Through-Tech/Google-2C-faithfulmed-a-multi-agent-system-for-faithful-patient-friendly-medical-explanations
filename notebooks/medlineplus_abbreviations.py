@@ -157,6 +157,7 @@ _SOURCE_TABLE: dict[str, tuple[str, str | None]] = {
 # Source errors in "stands for", corrected.
 STANDS_FOR_FIXED = {
     "PTSD": "Post-traumatic stress disorder",  # source: "...stress syndrome"
+    "BPH": "Benign prostatic hyperplasia",  # source: "...hypertrophy"
 }
 
 # Notes that are wrong, garbled or overstated. The abbreviation still
@@ -187,6 +188,20 @@ AMBIGUOUS = {
     "ICD": "implantable defibrillator, disease classification codes",
     "CHD": "congenital or coronary heart disease",
     "RX": "treatment or prescription",
+    "IV": "intravenous, Roman numeral four (stage IV, grade IV)",
+    "CVA": "stroke, costovertebral angle (CVA tenderness)",
+    "PPD": "TB skin test, postpartum depression",
+    "MMR": "measles-mumps-rubella vaccine, mismatch repair (tumor testing)",
+    "T3": "thyroid hormone, tumor stage T3, 3rd thoracic vertebra",
+    "T4": "thyroid hormone, tumor stage T4, 4th thoracic vertebra",
+    "IM": "intramuscular, internal medicine",
+    "CRF": "chronic renal failure, case report form",
+    "PID": "pelvic inflammatory disease, primary immunodeficiency",
+    "PAT": "paroxysmal atrial tachycardia, pre-admission testing",
+    "CSF": "cerebrospinal fluid, colony-stimulating factor",
+    "OCD": "obsessive-compulsive disorder, osteochondritis dissecans",
+    "TAH": "total abdominal hysterectomy, total artificial heart",
+    "HCT": "hematocrit, hydrochlorothiazide",
 }
 
 # Dosing codes are often written in lower case ("bid", "prn"), so they
