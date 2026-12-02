@@ -1,0 +1,331 @@
+/* ==============================
+   FaithfulMed Color Palette
+   ============================== */
+
+:root {
+    --purple: #482080;
+    --purple-dark: #35165F;
+    --white: #FFFFFF;
+    --black: #000000;
+    --border: #DDDDDD;
+    --light-gray: #F5F5F5;
+}
+
+
+/* ==============================
+   Page Layout
+   ============================== */
+
+/* Hide Streamlit's default toolbar */
+[data-testid="stHeader"] {
+    display: none !important;
+}
+
+.stApp {
+    background-color: var(--white);
+}
+
+.block-container {
+    max-width: 1400px;
+    padding-top: 0 !important;
+    padding-bottom: 2rem;
+    padding-left: 2rem;
+    padding-right: 2rem;
+}
+
+hr {
+    margin-top: 1rem !important;
+    margin-bottom: 1rem !important;
+}
+
+
+/* ==============================
+   FaithfulMed Header
+   ============================== */
+
+.faithfulmed-header {
+    background-color: var(--purple);
+
+    /* Extend the background across the screen */
+    box-shadow: 0 0 0 100vmax var(--purple);
+    clip-path: inset(0 -100vmax);
+
+    padding: 28px 0;
+    border-radius: 0;
+    margin-bottom: 16px;
+}
+
+.faithfulmed-header h1 {
+    color: var(--white) !important;
+    font-size: 2.8rem !important;
+    font-weight: 800 !important;
+    letter-spacing: -1.5px;
+    margin: 0;
+    padding: 0;
+}
+
+.faithfulmed-header p {
+    color: var(--white) !important;
+    font-size: 16px;
+    margin: 8px 0 0;
+}
+
+.faithfulmed-header h1::after {
+    display: none;
+}
+
+
+/* ==============================
+   Typography
+   ============================== */
+
+h1 {
+    font-size: 2.8rem !important;
+    font-weight: 800 !important;
+    color: var(--black) !important;
+    letter-spacing: -1.5px;
+}
+
+h2, h3 {
+    font-weight: 700 !important;
+    color: var(--black) !important;
+}
+
+
+/* ==============================
+   Containers
+   ============================== */
+
+[data-testid="stVerticalBlockBorderWrapper"] {
+    border: 1px solid var(--purple) !important;
+    border-radius: 8px !important;
+    background-color: var(--white);
+}
+
+
+/* ==============================
+   Buttons
+   ============================== */
+
+.stButton button {
+    border-radius: 6px;
+    min-height: 44px;
+    transition: background-color 0.15s ease;
+}
+
+.stButton button,
+.stButton button p {
+    font-size: 16px !important;
+    font-weight: 700 !important;
+}
+
+
+/* Generate Explanation Button */
+
+button[data-testid="stBaseButton-primary"] {
+    background-color: var(--purple) !important;
+    border: 1px solid var(--purple) !important;
+    color: var(--white) !important;
+}
+
+button[data-testid="stBaseButton-primary"] p {
+    color: var(--white) !important;
+}
+
+button[data-testid="stBaseButton-primary"]:not(:disabled):hover {
+    background-color: var(--purple-dark) !important;
+    border-color: var(--purple-dark) !important;
+}
+
+button[data-testid="stBaseButton-primary"]:disabled {
+    background-color: var(--purple) !important;
+    border-color: var(--purple) !important;
+    opacity: 0.45;
+}
+
+
+/* Load Example Button */
+
+button[data-testid="stBaseButton-secondary"] {
+    background-color: var(--white) !important;
+    border: 2px solid var(--purple) !important;
+    color: var(--black) !important;
+}
+
+button[data-testid="stBaseButton-secondary"] p {
+    color: var(--black) !important;
+}
+
+button[data-testid="stBaseButton-secondary"]:hover {
+    background-color: var(--light-gray) !important;
+    border-color: var(--purple-dark) !important;
+}
+
+
+/* ==============================
+   Medical Document Input
+   ============================== */
+
+.stTextArea textarea {
+    background-color: var(--white);
+    color: var(--black);
+    font-size: 15px;
+    line-height: 1.6;
+    border-radius: 6px;
+}
+
+.stTextArea [data-baseweb="textarea"] {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+}
+
+.stTextArea [data-baseweb="textarea"]:focus-within {
+    border-color: var(--purple) !important;
+    box-shadow: 0 0 0 1px var(--purple);
+}
+
+
+/* ==============================
+   Navigation Tabs
+   ============================== */
+
+.stTabs [data-baseweb="tab-list"] {
+    background-color: var(--white) !important;
+    gap: 24px;
+    padding: 0;
+}
+
+.stTabs [data-baseweb="tab"] {
+    padding: 12px 16px;
+    background-color: transparent !important;
+}
+
+.stTabs [data-baseweb="tab"],
+.stTabs [data-baseweb="tab"] p,
+.stTabs [data-baseweb="tab"] span {
+    font-size: 16px !important;
+    color: var(--black) !important;
+    font-weight: 500 !important;
+}
+
+/* Selected tab */
+
+.stTabs [aria-selected="true"],
+.stTabs [aria-selected="true"] p,
+.stTabs [aria-selected="true"] span {
+    color: var(--black) !important;
+    font-weight: 700 !important;
+}
+
+/* Purple active-tab underline */
+
+.stTabs [data-baseweb="tab-highlight"] {
+    background-color: var(--purple) !important;
+    height: 3px !important;
+}
+
+.stTabs [data-baseweb="tab-border"] {
+    background-color: var(--border) !important;
+}
+
+.stTabs [data-baseweb="tab-panel"] {
+    padding-top: 20px;
+}
+
+
+/* ==============================
+   Readability Metric Cards
+   ============================== */
+
+[data-testid="stMetric"] {
+    background-color: var(--white);
+    border: 1px solid var(--border);
+    border-top: 3px solid var(--purple);
+    border-radius: 6px;
+    padding: 18px;
+}
+
+[data-testid="stMetricLabel"] {
+    color: var(--black) !important;
+    font-weight: 600 !important;
+}
+
+[data-testid="stMetricValue"] {
+    color: var(--black) !important;
+    font-weight: 700 !important;
+}
+
+
+/* ==============================
+   Agent Expanders
+   ============================== */
+
+.stExpander details {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background-color: var(--white);
+}
+
+.stExpander details[open] {
+    border-color: var(--purple);
+}
+
+.stExpander summary p {
+    font-weight: 700 !important;
+    color: var(--black) !important;
+}
+
+
+/* ==============================
+   Responsive Layout
+   ============================== */
+
+@media (max-width: 768px) {
+    .block-container {
+        padding-left: 1rem;
+        padding-right: 1rem;
+    }
+
+    .faithfulmed-header h1 {
+        font-size: 2.2rem !important;
+    }
+
+    .stTabs [data-baseweb="tab-list"] {
+        gap: 8px;
+    }
+
+    .stTabs [data-baseweb="tab"] {
+        padding: 10px 8px;
+    }
+}
+
+/* Remove automatic heading link symbols */
+[data-testid="stHeaderActionElements"],
+[data-testid="stMarkdownContainer"] a.anchor-link,
+a.header-anchor {
+    display: none !important;
+}
+
+/* Remove white space above the header */
+[data-testid="stAppViewContainer"],
+[data-testid="stMain"],
+[data-testid="stMainBlockContainer"] {
+    padding-top: 0 !important;
+    margin-top: 0 !important;
+}
+
+/* Ensure header sits flush against the top */
+.faithfulmed-header {
+    margin-top: 0 !important;
+}
+
+/* Form submit button */
+.stFormSubmitButton button {
+    border-radius: 6px;
+    min-height: 44px;
+}
+
+.stFormSubmitButton button p {
+    font-size: 16px !important;
+    font-weight: 700 !important;
+}
