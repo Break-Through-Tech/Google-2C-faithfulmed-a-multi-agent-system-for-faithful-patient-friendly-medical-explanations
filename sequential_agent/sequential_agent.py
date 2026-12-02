@@ -5,6 +5,7 @@ import sys
 import json
 import csv
 import inspect
+import time
 from pathlib import Path
 from statistics import mean
 
@@ -27,7 +28,6 @@ sys.path.insert(0, str(ROOT / "sequential_agent"))
 
 load_dotenv(ROOT / ".env")
 
-from shared_test_cases import load_test_cases
 from eval_harness import readability_scores
 
 # --------------------------------------------------
@@ -40,15 +40,28 @@ from simplifier_agent import simplifier_agent
 from verifier import create_verifier_agent
 from refiner import RefinerConfig, create_pipeline_refiner_agent
 from readability_agent import readability_agent
+from trace_recorder import build_trace, events_to_steps, write_trace
+from make_gold_ids import load_gold_cases
 
 MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 
-# Evaluate all 40 cases
-LIMIT = 20
+# The Urology MTSamples reports to evaluate. IDS_FILE is the frozen list of report ids (made once with
+# evaluation/make_gold_ids.py and committed; it holds no report text). The reports themselves are read from the
+# public MTSamples CSV, which is downloaded automatically the first time if data/mtsamples.csv is missing.
+IDS_FILE = ROOT / "data" / "eval" / "urology_gold_ids.json"
+
+# The ids are row numbers in the CSV, so they only mean the same reports if the CSV is the same file.
+ALLOW_DIFFERENT_CSV = False
+
+# How many cases to run (None = all 50). Kept at 3 so a first test run is quick and cheap.
+LIMIT = 3
 
 CASE_DELAY_SECONDS = 5
 
 OUTPUT_DIR = ROOT / "evaluation" / "results"
+
+TRACE_DIR = OUTPUT_DIR / "traces"
+CONFIG = {"name": "full", "model": MODEL, "dataset": "mtsamples-urology"}   # change "name" when you run an ablation
 
 JSON_OUTPUT = OUTPUT_DIR / "pipeline_results.json"
 CSV_OUTPUT = OUTPUT_DIR / "pipeline_metrics.csv"
@@ -213,11 +226,15 @@ async def main(source_text, case_id):
 
     print("\nStarting FaithfulMed pipeline...\n")
 
+    events, start = [], time.time()
+
     async for event in runner.run_async(
         user_id="test_user",
         session_id=session_id,
         new_message=message,
     ):
+
+        events.append((time.time(), event))
 
         if event.content and event.content.parts:
             for part in event.content.parts:
@@ -246,6 +263,12 @@ async def main(source_text, case_id):
     )
 
     case_results["final_answer"] = final_answer
+
+    try:  # structured per-agent trace; a problem here must not break the evaluation
+        trace = build_trace(case_id, CONFIG, events_to_steps(events, start, model=MODEL), final_state=session.state)
+        case_results["trace_file"] = str(write_trace(trace, TRACE_DIR))
+    except Exception as error:
+        print(f"[WARNING] Could not write trace for {case_id}: {error}")
 
     case_results["readability_metrics"] = (
         calculate_final_metrics(final_answer)
@@ -361,12 +384,32 @@ def save_csv(results):
 
 
 # --------------------------------------------------
+# LOAD CASES
+# --------------------------------------------------
+
+def load_cases():
+    # stops with a message if the id list is missing, the CSV is a different file, or a report is not Urology
+    gold = load_gold_cases(IDS_FILE, allow_different_csv=ALLOW_DIFFERENT_CSV)
+
+    return [
+        {
+            "case_id": case["case_id"],
+            "source_text": case["source_text"],
+            "question": None,
+            "reference_answer": None,
+            "nuggets": [],
+        }
+        for case in gold
+    ]
+
+
+# --------------------------------------------------
 # RUN DATASET
 # --------------------------------------------------
 
 async def run_all_cases():
 
-    cases = load_test_cases()[:LIMIT]
+    cases = load_cases()[:LIMIT]
 
     print("\n======================================")
     print("FAITHFULMED SEQUENTIAL AGENT EVALUATION")
