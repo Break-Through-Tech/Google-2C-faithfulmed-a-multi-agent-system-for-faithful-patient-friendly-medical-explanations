@@ -23,7 +23,9 @@
 - **Source-grounded extraction:** On a frozen 37-question MedAESQA test split, the Extractor recovered **~80% of expert "nuggets"** (atomic facts), and every extracted atom carries a verbatim source quote (evidence-check failure rate ≈2%).
 - **RAG-grounded simplification:** The Simplifier explains medical terms using MedlinePlus lay definitions retrieved from a Qdrant vector index (Gemini `gemini-embedding-2`, 768-dim), plus exact-match lookup for medical abbreviations, and records which definition grounded each term.
 - **Readability that works on real reports:** The Readability agent brought **9 of 10** real MTSamples urology passages to an 8th-grade level or below (synthetic tests: average grade 17.7 → 5.2).
-- **Honest Verifier calibration:** Against MedAESQA's human evidence-support labels, the LLM-as-judge Verifier reached **67% agreement (Cohen's κ ≈ 0.34)**, below our ≥80% / κ ≥ 0.6 target, and error analysis showed it is too strict rather than too lenient.
+- **Early end-to-end results:** On the first urology gold reports, both the full pipeline and a single well-prompted Gemini call stayed at or below 8th grade and met the ≥85% faithfulness target. The pipeline read about **0.7 grade levels easier** and was **~30% shorter** (grade 7.0 vs 7.7, 144 vs 201 words). Faithfulness was about the same (87.5% vs 85.7%), and **neither is under the 10% hallucination target yet**.
+- **Open vs closed model:** Running the full pipeline on open-weights Gemma instead of Gemini kept the text readable (grade 7.7) but **more than doubled the hallucination rate** (28.6% vs 12.5%).
+- **Honest Verifier calibration:** Against MedAESQA's human evidence-support labels, the LLM-as-judge Verifier reached **67% agreement (Cohen's κ ≈ 0.34)**, below our ≥80% / κ ≥ 0.6 target, and error analysis showed it is too strict rather than too lenient. A revised Verifier that checks the original report, not only the extracted facts, caught **12 of 12** planted errors with **no false alarms** in an early balanced urology check (15 cases).
 - **Evaluation harness first:** A shared harness scores every system the same way (Flesch-Kincaid, SMOG, UMLS-based jargon density, length, refusal rate) on a frozen set of 50 urology reports.
 - **Per-agent traces and demo:** A trace recorder logs each agent's output, latency and tokens on every loop pass, with sentence-level evidence attribution. A Streamlit demo app is in `demo/`.
 
@@ -157,6 +159,7 @@ This is an LLM / RAG / multi-agent orchestration problem, not classic supervised
 **Models**
 - **Gemini** via Google AI Studio (free tier): `gemini-3.5-flash-lite` as the default pipeline model, `gemini-3.5-flash` for the Simplifier, and `gemini-3.6-flash` for the single-call baseline. One environment variable switches the model across the pipeline.
 - **Gemini `gemini-embedding-2`** (768-dim, cosine) for retrieval, stored in **Qdrant**.
+- **Gemma** (open weights, run locally via Ollama) as a drop-in replacement for Gemini in the full pipeline, to compare an open model against a closed one.
 
 **Architecture**
 
@@ -170,33 +173,52 @@ Extractor ──► Simplifier (+ MedlinePlus RAG) ──► ┌ Verifier ⇄ Re
 
 - **Extractor:** Structured-output prompting with a Pydantic schema. Atoms are typed (condition, medication, procedure, test result, instruction, …), IDs are assigned by code rather than the LLM, and every atom must quote its evidence verbatim from the source.
 - **Simplifier:** Two Gemini calls per document, both batched over all atoms. One call finds difficult terms. Abbreviations are then resolved by exact match against the MedlinePlus abbreviation list, and other terms by top-k retrieval (k = 2, similarity ≥ 0.55). The second call rewrites each atom using only those definitions. Definitions explain terms but may not add new facts.
-- **Verifier:** LLM-as-judge returning structured JSON: `faithful`, `unsupported_claims`, `omissions`, `reading_level_ok`.
+- **Verifier:** LLM-as-judge returning structured JSON: `faithful`, `unsupported_claims`, `omissions`, `reading_level_ok`. The revised version checks the draft against the **original report** as well as the extracted facts, because the Extractor misses about 20% of facts and the Verifier was flagging correct statements it couldn't find among the extracted facts. It labels each flag `Contradicted:` or `Not stated:`, and it only flags not-stated claims that add a new fact about the patient (a diagnosis, number, drug, risk or instruction), not general explanations of a term.
 - **Refiner:** A deterministic gate skips the model call when nothing is flagged. Otherwise it makes flag-scoped, source-grounded edits, validated with Pydantic invariants (for example, the draft may not change when the decision is "no refinement").
 - **Readability:** Scores with Flesch-Kincaid and rewrites if the score is above 8th grade, with a bounded number of attempts. Cases where meaning may have changed are flagged for a faithfulness check.
 
 **Baseline.** A single structured Gemini call with a prompt that ranks faithfulness above readability. It returns the explanation, the terms it explained, unclear items, and a refusal flag. It runs on the same frozen urology gold set, with outputs cached so the same report never costs two API calls.
 
 **Evaluation setup**
-- **Frozen sets:** 50 urology MTSamples reports (pipeline and baseline), the MedAESQA test split (Extractor and Verifier), and 50 dev / 50 test synthetic urology fixtures (Refiner). Prompts are tuned on dev splits only.
-- **Metrics:** Flesch-Kincaid grade (primary readability), SMOG, UMLS-based medical-jargon density, word count, and refusal rate. For faithfulness: Verifier agreement (accuracy, Cohen's κ) and nugget recall / atom precision for the Extractor.
+- **Frozen sets:** 50 urology MTSamples reports (pipeline and baseline), the MedAESQA test split (Extractor and Verifier), and 50 dev / 50 test synthetic urology fixtures (Refiner and Verifier). Prompts are tuned on dev splits only.
+- **Metrics:** Flesch-Kincaid grade (primary readability), SMOG, UMLS-based medical-jargon density, word count, and refusal rate. For faithfulness: the share of outputs that a fixed LLM judge (using the Verifier's rules) finds free of unsupported claims; numbers in the output that don't appear in the source; Verifier agreement with human labels (accuracy, Cohen's κ); Verifier error recall and false-alarm rate on the urology fixtures; and nugget recall / atom precision for the Extractor.
 - **Reproducibility:** Temperature 0, fixed seeds, versioned prompts, and run locks recording model, prompt version and code hash.
 
 ---
 
 ## 📈 **Results & Key Findings**
 
-> Results below are per-agent evaluations completed so far. End-to-end pipeline vs. baseline numbers, ablations, and the multi-model leaderboard are in progress (see Next Steps).
+> End-to-end numbers are **early results on small samples**. The baseline has run on 14 of the 50 gold reports so far, the pipeline on a small test run, and the two have not yet been run on the same reports. Treat the differences below as early signals, not final rankings. The full 50-report comparison, ablations and the multi-model leaderboard are in progress (see Next Steps).
+
+### End to end: single Gemini call vs. full pipeline vs. open model
+
+| System | Reports | Faithful | Hallucination rate | Reading grade (FK) | Words | Refusals |
+|---|---|---|---|---|---|---|
+| Source reports (no system) | 14 | n/a | n/a | 9.5 | n/a | n/a |
+| **Baseline:** single Gemini call (`gemini-3.6-flash`) | 14 | **85.7%** (12/14; 90% CI 65–95%) | 14.3% | **7.7** (10/14 at ≤8) | 201 | 0 |
+| **Full pipeline,** Gemini | ~8 <!-- TODO: confirm exact n and Gemini variant --> | **87.5%** | 12.5% | **7.0** | 144 | 0 |
+| **Full pipeline,** Gemma (open weights) | ~7 <!-- TODO: confirm exact n --> | **85.7%** | 28.6% <!-- TODO: faithful + hallucination ≠ 100%; confirm definitions --> | **7.7** | 79 | 0 |
+| **Target** | | **≥ 85%** | **< 10%** | **≤ 8** | 100–300 | 0 |
+
+*Baseline faithfulness was judged by `gemini-3.5-flash-lite` using the Verifier's rules, and hallucination rate is the share of outputs with at least one unsupported claim. Pipeline numbers come from the team's pipeline evaluation run.*
+
+### Per-agent evaluations
 
 | Component | Evaluation set | Result | Target |
 |---|---|---|---|
 | Extractor | MedAESQA test split (37 questions) | Nugget recall **0.80**; atom precision (lower bound) **0.75**; evidence-check failures **≈2%** | n/a |
 | Readability agent | 10 real MTSamples urology passages | **9/10 (90%)** at ≤8th grade within 2 rewrites | ≥80% at ≤8th grade |
 | Readability agent | 5 synthetic urology passages | 5/5 pass; avg FK grade **17.7 → 5.2** | ≥80% at ≤8th grade |
-| Verifier | 100 balanced MedAESQA calibration rows | Accuracy **0.67** (90% range 0.59–0.75); Cohen's κ **≈0.34** | ≥80%, κ ≥ 0.6 |
+| Verifier (original) | 100 balanced MedAESQA calibration rows | Accuracy **0.67** (90% range 0.59–0.75); Cohen's κ **≈0.34** | ≥80%, κ ≥ 0.6 |
+| Verifier (revised) | 15 urology dev fixtures, 3 per error category | Error recall **12/12**; false alarms **0/3** | recall ≥90%, false alarms ≤15% |
 
 **Key findings**
+- **A careful single prompt is a strong baseline.** The baseline already reached 8th grade or below on average and **changed no numbers in any of its 14 outputs**. Its one clear error was serious, though: it said the testicles and epididymis were removed when the report says only a spermatocele sac was removed. Its other flagged output came from the source itself, a report that names the same drug as both "Ventura" and "Sanctura", which the baseline correctly listed as unclear.
+- **So far, the pipeline's main gain is readability, not faithfulness.** It is about 0.7 grade levels easier and about 30% shorter than the baseline, with similar faithfulness. Two reasons: the Readability agent explicitly targets grade level, while the faithfulness safety net (Verifier ↔ Refiner) is only as good as the Verifier, and each extra step (extraction, definitions) is another chance to lose or distort a fact.
+- **The open model hallucinates more.** With Gemma in place of Gemini, the pipeline's output stayed readable but much shorter (79 words), and more than twice as many outputs contained an unsupported claim.
 - **The Readability agent hits its target on real reports**, but passing Flesch-Kincaid doesn't guarantee understanding. Some outputs still contained hard medical terms, which is why we track jargon density alongside FK grade and ground term explanations in the Simplifier.
-- **The Verifier is too strict, not too lenient.** Of its 33 disagreements with humans, 25 were false negatives (rejecting sentences humans judged supported) and only 8 were false positives. It passed just a third of sentences whose citations were all "supporting." For a safety-critical checker, conservative errors are the less harmful kind, but over-flagging sends correct text to the Refiner unnecessarily. Prompt calibration is ongoing.
+- **The Verifier is too strict, not too lenient.** Of its 33 disagreements with humans, 25 were false negatives (rejecting sentences humans judged supported) and only 8 were false positives. It passed just a third of sentences whose citations were all "supporting." For a safety-critical checker, conservative errors are the less harmful kind, but over-flagging sends correct text to the Refiner unnecessarily.
+- **Part of the strictness came from the design, not the prompt.** In the pipeline, the Verifier only saw the Extractor's facts, so correct statements the Extractor had missed looked unsupported. The revised Verifier also sees the original report. On a balanced urology check it caught every planted error (wrong sizes, reversed negations, wrong drugs, missed follow-ups) and passed all correct drafts. Its remaining weakness is listing minor omissions (for example, "taken orally") that would send extra edits to the Refiner.
 - **Structured output was reliable:** 0 of 140 Verifier calls returned malformed JSON.
 - **Grounding is traceable end to end.** Because extraction quotes the source and the Simplifier records which MedlinePlus definition it used, the demo can show evidence for each sentence of the final text.
 
@@ -207,15 +229,19 @@ Extractor ──► Simplifier (+ MedlinePlus RAG) ──► ┌ Verifier ⇄ Re
 ## 🚀 **Next Steps**
 
 **Limitations**
-- The Verifier is below its agreement target (κ ≈ 0.34 vs. 0.6), and verification is only as good as the judge.
+- The original Verifier is below its agreement target (κ ≈ 0.34 vs. 0.6), and verification is only as good as the judge. The revised Verifier's results so far cover only 15 short synthetic cases, including just 3 correct drafts.
+- End-to-end comparisons so far use small samples (14 baseline and ~8 pipeline reports) that are not the same reports, so differences in faithfulness are within noise.
+- Faithfulness is judged by an LLM using the Verifier's own rules, so the judge shares the Verifier's blind spots.
 - Flesch-Kincaid rewards short sentences and short words, not true comprehension.
 - Evaluation is limited to urology, and the synthetic Refiner fixtures are not yet independently clinically reviewed.
 - Free-tier rate limits and model availability (for example, 503 "high demand" errors) slowed large evaluation runs.
 
 **What we'd do with more time or resources**
-- Finish the end-to-end comparison against the single-Gemini baseline on all 50 gold reports, then run **ablations** (remove one agent at a time) to show which agents matter for faithfulness vs. readability.
-- Build the **leaderboard** across Gemini, Gemma open weights, and one external open model (faithfulness, readability, latency, cost, openness).
-- Re-calibrate the Verifier on the held-out MedAESQA split, and try an agent-debate variant.
+- Finish the baseline on the remaining 36 gold reports, run the pipeline on the **same 50 reports**, and score both with one fixed judge, comparing them report by report. Then run **ablations** (remove one agent at a time) to show which agents matter for faithfulness vs. readability.
+- Score faithfulness **claim by claim** (count unsupported and omitted claims) instead of pass/fail per document, so smaller differences between systems show up.
+- Build the **leaderboard** across Gemini, Gemma open weights, and one external open model (faithfulness, readability, latency, cost, openness). The harness for this is built; the runs were blocked by free-tier quotas and 503 errors.
+- Finish calibrating the revised Verifier on all 50 dev fixtures, tighten its omission rule, then report once on the held-out test fixtures and the MedAESQA test split. Also try voting across runs and an agent-debate variant.
+- Have the Refiner edit only flagged sentences, and keep a refined draft only if the Verifier finds fewer issues in it than in the original.
 - Have clinicians review outputs and the synthetic fixtures.
 
 **Additional datasets and techniques**
